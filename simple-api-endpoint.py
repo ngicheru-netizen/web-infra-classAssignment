@@ -24,20 +24,48 @@ from urllib.parse import parse_qs
 
 class httphandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        operators = {"/add", "/subtract", "/multiply"}
+        
+        if path not in {"/add", "/subtract", "/multiply"}:
+            self.send_response(404)
+            self.send_header("Content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps({"error": "Endpoint not found"}).encode())
+            return
 
-        self.send_response(200)
-        self.end_headers()
-        url = urlparse(self.path)
-        query = url.query
-        parsed = parse_qs(query)
-
-        print(parsed)
-        print(query)
-        print(url)
+        if "a" not in parsed or "b" not in parsed:
+            self.send_response(400)
+            self.send_header("Content-type", "application/json")
+            self.end_headers()
+            self.wfile.write(
+                json.dumps({"error": "Missing a or b query parameter"}).encode()
+            )
+            return
 
         a = int(parsed["a"][0])
         b = int(parsed["b"][0])
+
+
+        if path == "/add":
+            result = add(a, b)
+            operation = "addition"
+        elif path == "/subtract":
+            result = subtract(a, b)
+            operation = "subtraction"
+        else:
+            result = multiply(a, b)
+            operation = "multiplication"
+
+        response = {
+            "a": a,
+            "b": b,
+            "operation": operation,
+            "result": result,
+        }
+
+        self.send_response(200)
+        self.send_header("Content-type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(response).encode())
 
 
 def add(a, b):
